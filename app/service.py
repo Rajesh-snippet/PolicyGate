@@ -95,8 +95,7 @@ class GuardService:
                 findings, self.engine.low_confidence_threshold
             )
 
-        # Preserve original findings and append re-check findings.
-        findings.extend(attempt.findings)
+        
         if decision == Decision.BLOCK and blocked_by is None:
             blocked_by = blocking_policy(findings, self.engine.low_confidence_threshold)
 
