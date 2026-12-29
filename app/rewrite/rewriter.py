@@ -63,24 +63,45 @@ class Rewriter:
           findings=rechecked,
         )
 
-def _fall_back(
-    self,
-    unresolved: list[Finding],
-    rechecked: list[Finding],
-) -> RewriteAttempt:
-    steps = [(f.policy, self._step_for(f)) for f in unresolved]
-    policy, decision = max(steps, key=lambda s: ACTION_RANK[s[1]])
 
-    reasons = [
-        f"{name} still failing after rewrite -> {step.value}"
-        for name, step in sorted(
-            set(steps),
-            key=lambda s: ACTION_RANK[s[1]],
-            reverse=True,
+    def _fall_back(
+        self,
+        unresolved: list[Finding],
+        rechecked: list[Finding],
+    ) -> RewriteAttempt:
+        steps = [(f.policy, self._step_for(f)) for f in unresolved]
+        policy, decision = max(steps, key=lambda s: ACTION_RANK[s[1]])
+
+        reasons = [
+            f"{name} still failing after rewrite -> {step.value}"
+            for name, step in sorted(
+                set(steps),
+                key=lambda s: ACTION_RANK[s[1]],
+                reverse=True,
+            )
+        ]
+
+        return RewriteAttempt(
+            decision,
+            None,
+            reasons,
+            blocking_policy=policy if decision == Decision.BLOCK else None,
+            findings=rechecked,
         )
-    ]
 
-    return RewriteAttempt(
+    def _step_for(self, finding: Finding) -> Decision:
+        if finding.action in VALID_FALLBACKS:
+            return finding.action
+
+        try:
+            fallback = self.registry.get(finding.policy).fallback_action
+        except KeyError:
+            fallback = None
+
+        return fallback if fallback in VALID_FALLBACKS else Decision.HUMAN_REVIEW
+
+
+        return RewriteAttempt(
         decision,
         None,
         reasons,
