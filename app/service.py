@@ -95,9 +95,6 @@ class GuardService:
                 findings, self.engine.low_confidence_threshold
             )
 
-        
-        if decision == Decision.BLOCK and blocked_by is None:
-            blocked_by = blocking_policy(findings, self.engine.low_confidence_threshold)
 
         # Raw findings stay internal. Anything that leaves this method, to the
         # audit log or the client, is scrubbed of PII.
